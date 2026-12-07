@@ -1,0 +1,40 @@
+name: Publish DreamHorse plugins
+
+on:
+  push:
+    tags:
+      - 'skills-v*'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: publish-skills
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install build dependency
+        run: |
+          python3 -m venv .venv
+          .venv/bin/python -m pip install -r requirements.txt
+      - name: Test registry packaging
+        run: .venv/bin/python -m unittest discover -s tests -v
+      - name: Build release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          previous=$(gh release list --repo "$GITHUB_REPOSITORY" --exclude-drafts --exclude-pre-releases --json isLatest,tagName --jq '.[] | select(.isLatest) | .tagName')
+          previous_args=()
+          if [[ -n "$previous" ]]; then
+            gh release download "$previous" --repo "$GITHUB_REPOSITORY" --pattern skills-index.json --dir "$RUNNER_TEMP"
+            previous_args=(--previous-index "$RUNNER_TEMP/skills-index.json")
+          fi
+          .venv/bin/python build_release.py --repo "$GITHUB_REPOSITORY" --tag "$GITHUB_REF_NAME" "${previous_args[@]}"
+      - name: Publish catalog and plugin packages
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" dist/skills-index.json dist/*.json.gz --repo "$GITHUB_REPOSITORY" --verify-tag --latest --generate-notes

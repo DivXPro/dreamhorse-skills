@@ -1,0 +1,31 @@
+{
+  "id": "forma",
+  "version": "1.3.0",
+  "kind": "skills+runtime",
+  "description": "使用 Forma-Pipe 为桌面 3D 摄影棚制作原创静态模型。安装时下载并校验 Forma 运行时。",
+  "skills": [
+    {
+      "id": "forma",
+      "group": "system"
+    }
+  ],
+  "runtime": {
+    "id": "forma-3d",
+    "version": "0.4.5",
+    "source": "npm",
+    "url": "https://registry.npmjs.org/forma-3d/-/forma-3d-0.4.5.tgz",
+    "sha512": "K4qMpTNS9VO/uPjDF1jLlk/D22ru4sFW1v0Jpt5Zx3dLZ8TxLXSEtuqwOz7OWpZ67fKGBkjBdXXNDKC2BlyjIw==",
+    "maxBytes": 8388608,
+    "entry": "package/lib/edge.mjs",
+    "wasm": "package/wasm/forma.wasm",
+    "license": "GPL-3.0-or-later",
+    "sourceUrl": "https://github.com/wrong-nebula/forma/tree/v0.4.5"
+  },
+  "permissions": [
+    "camera-stage:write",
+    "stage-library:write"
+  ],
+  "tools": [
+    "create_camera_studio_forma_model"
+  ]
+}
