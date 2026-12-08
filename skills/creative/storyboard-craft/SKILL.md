@@ -2,7 +2,14 @@
 name: storyboard-craft
 description: Use when 设计、拆解或评审分镜时需要确定叙事节拍、切点、构图、运镜、光影及镜头连续性。
 metadata:
-  version: "1.0.0"
+  version: "1.0.1"
+  localizations:
+    en:
+      name: Storyboarding
+      description: Plan and review storyboards through story beats, composition, camera movement, lighting, and continuity.
+    zh-CN:
+      name: 影视分镜
+      description: 根据叙事节拍、构图、运镜、光影和连贯性设计与评审分镜。
 ---
 
 # 影视分镜创作

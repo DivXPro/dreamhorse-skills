@@ -2,7 +2,14 @@
 name: video-prompt-writing
 description: Use when 根据剧本和镜头时间轴整理视频生成的动作、构图、光线、运镜、节奏与参考素材用途。
 metadata:
-  version: "1.0.0"
+  version: "1.0.1"
+  localizations:
+    en:
+      name: Video Prompt Writing
+      description: Turn scripts and shot timelines into video prompts for action, framing, light, movement, and references.
+    zh-CN:
+      name: 视频提示词写作
+      description: 根据剧本和镜头时间轴组织视频提示词中的动作、构图、光线、运镜和参考素材。
 ---
 
 # 视频提示词写作

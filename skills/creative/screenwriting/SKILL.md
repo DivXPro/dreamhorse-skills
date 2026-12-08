@@ -2,7 +2,14 @@
 name: screenwriting
 description: Use when 用户要构思或评审影视故事、写故事梗概或分集大纲、打磨角色动机与冲突、创作或续写剧本场次、改写动作行或对白，或诊断剧情断裂、场景乏力、台词直白等剧作问题。 Applies to story development, episode outlines, scene drafting, continuity, and dialogue revision.
 metadata:
-  version: "1.0.2"
+  version: "1.0.3"
+  localizations:
+    en:
+      name: Screenwriting
+      description: Develop stories and episode outlines, draft scenes, and refine action and dialogue.
+    zh-CN:
+      name: 剧本创作
+      description: 构思故事和分集大纲，撰写场次，打磨动作和对白。
 ---
 
 # 影视剧本写作

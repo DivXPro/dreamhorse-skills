@@ -2,7 +2,7 @@
 name: production-shot-craft
 description: Use when designing shots with dialogue, sound or performance, or estimating how much screen time an action or spoken line needs.
 metadata:
-  version: "1.1.0"
+  version: "1.1.1"
 ---
 
 # Sound, Picture, and Performance

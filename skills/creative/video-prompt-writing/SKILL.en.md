@@ -2,7 +2,7 @@
 name: video-prompt-writing
 description: Use when turning a screenplay and shot timeline into video prompts covering action, framing, lighting, camera movement, rhythm, and reference material.
 metadata:
-  version: "1.0.0"
+  version: "1.0.1"
 ---
 
 # Writing Video Prompts

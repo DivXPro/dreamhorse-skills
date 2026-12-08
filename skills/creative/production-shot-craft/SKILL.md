@@ -2,7 +2,14 @@
 name: production-shot-craft
 description: Use when 设计带对白或声音的制片镜头、安排表演的声画节拍，或估算一镜内的动作、运镜和对白时长。
 metadata:
-  version: "1.1.0"
+  version: "1.1.1"
+  localizations:
+    en:
+      name: Production Shot Design
+      description: Design production shots and plan performance, sound, and timing around dialogue and action.
+    zh-CN:
+      name: 制片镜头设计
+      description: 设计制片镜头，安排表演、声音以及对白和动作的时长。
 ---
 
 # 声画镜头与表演

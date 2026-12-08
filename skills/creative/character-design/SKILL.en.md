@@ -2,7 +2,7 @@
 name: character-design
 description: Use when designing or reviewing the visible appearance and recognizable styling traits of a fictional character.
 metadata:
-  version: "1.0.0"
+  version: "1.0.1"
 ---
 
 # Character Design

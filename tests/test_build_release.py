@@ -18,12 +18,14 @@ class BuildReleaseTest(unittest.TestCase):
         self.output = self.root / "dist"
         self.manifests = self.root / "plugins"
 
-    def write_skill(self, group="creative", name="screenwriting", version="1.2.0", content="Write a scene."):
+    def write_skill(self, group="creative", name="screenwriting", version="1.2.0", content="Write a scene.",
+                    *, localizations=None):
         skill = self.source / group / name
         (skill / "references").mkdir(parents=True, exist_ok=True)
+        localized = "" if localizations is None else f"  localizations: {json.dumps(localizations, ensure_ascii=False)}\n"
         (skill / "SKILL.md").write_text(
             f"---\nname: {name}\ndescription: A production skill\n"
-            f"metadata:\n  version: '{version}'\n---\n{content}\n"
+            f"metadata:\n  version: '{version}'\n{localized}---\n{content}\n"
             "[Guide](references/guide.md)\n", encoding="utf-8",
         )
         (skill / "references" / "guide.md").write_text("Guide", encoding="utf-8")
@@ -41,6 +43,8 @@ class BuildReleaseTest(unittest.TestCase):
         entry, = manifest["plugins"]
         self.assertEqual((entry["id"], entry["kind"], entry["version"]), ("screenwriting", "skills-only", "1.2.0"))
         self.assertEqual(entry["skills"], [{"id": "screenwriting", "group": "creative", "version": "1.2.0"}])
+        self.assertEqual(entry["description"], "A production skill")
+        self.assertNotIn("localizations", entry)
         self.assertTrue(entry["downloadUrl"].endswith("/download/skills-v0.1.0/screenwriting-1.2.0.json.gz"))
         archive = self.output / entry["archive"]
         self.assertEqual(entry["sha256"], hashlib.sha256(archive.read_bytes()).hexdigest())
@@ -50,6 +54,24 @@ class BuildReleaseTest(unittest.TestCase):
             "plugin.json", "skills/screenwriting/SKILL.md", "skills/screenwriting/references/guide.md",
         })
         self.assertEqual(base64.b64decode(files["skills/screenwriting/references/guide.md"]), b"Guide")
+
+    def test_packages_skill_localizations_with_english_as_default(self):
+        localizations = {
+            "en": {"name": "Screenwriting", "description": "Draft scenes and dialogue."},
+            "zh-CN": {"name": "剧本创作"},
+        }
+        self.write_skill(localizations=localizations)
+        entry, = self.build()["plugins"]
+        self.assertEqual(entry["description"], localizations["en"]["description"])
+        self.assertEqual(entry["localizations"], localizations)
+        files = json.loads(gzip.decompress((self.output / entry["archive"]).read_bytes()))["files"]
+        document = json.loads(base64.b64decode(files["plugin.json"]))
+        self.assertEqual(document["localizations"], localizations)
+
+    def test_rejects_localizations_without_a_complete_english_fallback(self):
+        self.write_skill(localizations={"en": {"name": "Screenwriting"}, "zh-CN": {"description": "剧本创作"}})
+        with self.assertRaisesRegex(ValueError, "require an English name and description"):
+            self.build()
 
     def test_unchanged_package_is_reproducible_and_changed_package_requires_version_bump(self):
         self.write_skill()
@@ -79,7 +101,9 @@ class BuildReleaseTest(unittest.TestCase):
 
     def test_forma_has_a_pinned_runtime_and_system_guides_stay_out_of_the_catalog(self):
         self.write_skill()
-        self.write_skill(group="system", name="forma")
+        self.write_skill(group="system", name="forma", localizations={
+            "en": {"name": "Forma Modeling", "description": "Write a 3D model."},
+        })
         self.write_skill(group="system", name="system-operation")
         manifest_dir = Path(__file__).resolve().parents[1] / "plugins"
         catalog = build_release(self.source, self.output, "OWNER/dreamhorse-skills", "skills-v0.1.0",
@@ -88,11 +112,15 @@ class BuildReleaseTest(unittest.TestCase):
         forma = catalog["plugins"][0]
         self.assertEqual(forma["kind"], "skills+runtime")
         self.assertEqual(forma["runtime"]["version"], "0.4.5")
+        self.assertEqual(forma["localizations"]["en"]["name"], "Forma")
+        self.assertEqual(forma["localizations"]["zh-CN"]["name"], "Forma 建模")
+        self.assertEqual(forma["description"], forma["localizations"]["en"]["description"])
         self.assertEqual(forma["skills"][0]["id"], "forma")
         files = json.loads(gzip.decompress((self.output / forma["archive"]).read_bytes()))["files"]
         self.assertIn("skills/forma/SKILL.md", files)
         self.assertTrue(all(path.endswith(".md") for path in files if path.startswith("skills/")))
         self.assertIn("plugin.json", files)
+        self.assertEqual(json.loads(base64.b64decode(files["plugin.json"]))["localizations"], forma["localizations"])
 
     def test_runtime_changes_require_a_plugin_version_bump(self):
         self.write_skill(group="system", name="forma")

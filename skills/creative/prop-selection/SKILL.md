@@ -2,7 +2,14 @@
 name: prop-selection
 description: Use when 从剧本拆解道具清单、区分用作表演的物件和场景布置，或制定跨镜头一致的外观描述。
 metadata:
-  version: "1.0.0"
+  version: "1.0.1"
+  localizations:
+    en:
+      name: Prop Selection
+      description: Break down a script into props and define their appearance and continuity across shots.
+    zh-CN:
+      name: 道具拆解
+      description: 从剧本拆解道具，区分表演道具与布景陈设，并保持道具外观在镜头间一致。
 ---
 
 # 道具拆解与连续性

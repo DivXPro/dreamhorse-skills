@@ -18,6 +18,7 @@ FRONTMATTER = re.compile(r"^---\n([\s\S]*?)\n---(?:\n|$)")
 ENTRY_POINTS = {"SKILL.md", "SKILL.en.md"}
 PLUGIN_KINDS = {"skills-only", "skills+runtime"}
 MAX_RUNTIME_BYTES = 64 * 1024 * 1024
+LOCALIZATION_LIMITS = {"name": 120, "description": 1024}
 
 
 def skill_directory_files(directory):
@@ -36,8 +37,28 @@ def skill_directory_files(directory):
     return files
 
 
+def read_localizations(value, source):
+    if value is None:
+        return {}
+    english = value.get("en") if isinstance(value, dict) else None
+    if not isinstance(english, dict) or not LOCALIZATION_LIMITS.keys() <= english.keys():
+        raise ValueError(f"{source}: localizations require an English name and description")
+    localizations = {}
+    for language, strings in value.items():
+        if language not in ("en", "zh-CN") or not isinstance(strings, dict):
+            raise ValueError(f"{source}: invalid locale {language!r}")
+        localizations[language] = {}
+        for field, text in strings.items():
+            limit = LOCALIZATION_LIMITS.get(field)
+            if limit is None or not isinstance(text, str) or not 0 < len(text.strip()) <= limit:
+                raise ValueError(f"{source}: invalid localizations.{language}.{field}")
+            localizations[language][field] = text.strip()
+    return localizations
+
+
 def skill_metadata(skill_id, files):
     documents = {}
+    localizations = {}
     for name in sorted(ENTRY_POINTS & files.keys()):
         content = files[name].decode("utf-8").replace("\r\n", "\n")
         frontmatter = FRONTMATTER.match(content)
@@ -56,11 +77,13 @@ def skill_metadata(skill_id, files):
         missing = set(REFERENCE_LINK.findall(content[frontmatter.end():])) - files.keys()
         if missing:
             raise ValueError(f"{skill_id}/{name}: missing reference {', '.join(sorted(missing))}")
+        if name == "SKILL.md":
+            localizations = read_localizations(metadata.get("localizations"), f"{skill_id}/{name}")
         documents[name] = (description.strip(), version)
     description, version = documents["SKILL.md"]
     if any(localized_version != version for _, localized_version in documents.values()):
         raise ValueError(f"{skill_id}: localized entry points must use the same version")
-    return description, version
+    return description, version, localizations
 
 
 def create_plugin_archive(files):
@@ -189,9 +212,10 @@ def build_release(source, output, repository, tag, previous_index=None, manifest
             if skill_id in skills:
                 raise ValueError(f"duplicate skill id: {skill_id}")
             files = skill_directory_files(directory)
-            description, version = skill_metadata(skill_id, files)
+            description, version, localizations = skill_metadata(skill_id, files)
             skills[skill_id] = {
-                "id": skill_id, "group": group, "version": version, "description": description, "files": files,
+                "id": skill_id, "group": group, "version": version, "description": description,
+                "localizations": localizations, "files": files,
             }
     if not skills:
         raise ValueError("no skills found")
@@ -210,9 +234,14 @@ def build_release(source, output, repository, tag, previous_index=None, manifest
     artifacts = {}
     plugins = {}
 
-    def package(package_id, package_version, package_kind, description, skill_ids, runtime=None, extra=None):
+    def package(package_id, package_version, package_kind, description, skill_ids, runtime=None, extra=None,
+                *, localizations):
         if package_id in plugins:
             raise ValueError(f"duplicate plugin id: {package_id}")
+        if localizations:
+            description = localizations["en"]["description"]
+        if not isinstance(description, str) or not description.strip() or len(description) > 1024:
+            raise ValueError(f"{package_id}: invalid description")
         files = {}
         for skill_id in skill_ids:
             skill = skills[skill_id]
@@ -222,6 +251,7 @@ def build_release(source, output, repository, tag, previous_index=None, manifest
             "id": package_id, "version": package_version, "kind": package_kind,
             "skills": [{"id": skill_id, "group": skills[skill_id]["group"], "version": skills[skill_id]["version"]}
                        for skill_id in skill_ids],
+            **({"localizations": localizations} if localizations else {}),
             **({"runtime": runtime} if runtime else {}),
             **(extra or {}),
         }
@@ -239,7 +269,8 @@ def build_release(source, output, repository, tag, previous_index=None, manifest
                 raise ValueError(f"{package_id}: bump version before publishing a changed plugin")
         artifacts[archive_name] = data
         plugins[package_id] = {
-            "id": package_id, "kind": package_kind, "version": package_version, "description": description,
+            "id": package_id, "kind": package_kind, "version": package_version, "description": description.strip(),
+            **({"localizations": localizations} if localizations else {}),
             "skills": plugin_document["skills"],
             **({"runtime": runtime} if runtime else {}),
             **({"permissions": extra["permissions"]} if extra and "permissions" in extra else {}),
@@ -250,19 +281,23 @@ def build_release(source, output, repository, tag, previous_index=None, manifest
         }
 
     for plugin_manifest, skill_ids in plugin_manifests.values():
-        description = plugin_manifest.get("description", skills[skill_ids[0]]["description"])
-        if not isinstance(description, str) or not description.strip() or len(description) > 1024:
-            raise ValueError(f"{plugin_manifest['id']}: invalid description")
+        first_skill = skills[skill_ids[0]]
+        description = plugin_manifest.get("description", first_skill["description"])
+        localizations = read_localizations(plugin_manifest.get("localizations"), plugin_manifest["id"])
+        if not localizations and "description" not in plugin_manifest:
+            localizations = first_skill["localizations"]
         package(
-            plugin_manifest["id"], plugin_manifest["version"], plugin_manifest["kind"], description.strip(),
+            plugin_manifest["id"], plugin_manifest["version"], plugin_manifest["kind"], description,
             skill_ids, plugin_manifest.get("runtime"),
             {key: plugin_manifest[key] for key in ("permissions", "tools", "engines") if key in plugin_manifest},
+            localizations=localizations,
         )
 
     for skill_id, skill in skills.items():
         if skill_id in referenced or skill["group"] == "system":
             continue
-        package(skill_id, skill["version"], "skills-only", skill["description"], [skill_id])
+        package(skill_id, skill["version"], "skills-only", skill["description"], [skill_id],
+                localizations=skill["localizations"])
 
     if not plugins:
         raise ValueError("no plugins found")

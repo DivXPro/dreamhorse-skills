@@ -2,7 +2,7 @@
 name: storyboard-craft
 description: Design shots for cinematic storytelling with narrative beats, composition, camera movement, light, and continuity.
 metadata:
-  version: "1.0.0"
+  version: "1.0.1"
 ---
 
 # Storyboard Craft

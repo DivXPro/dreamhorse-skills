@@ -2,7 +2,14 @@
 name: forma
 description: 当用户要求用 Forma 建模，或需要为梦马桌面 3D 摄影棚定制原创静态道具、家具、门窗、布景构件及其他参数化模型时使用。
 metadata:
-  version: '1.3.0'
+  version: '1.3.1'
+  localizations:
+    en:
+      name: Forma Modeling
+      description: Use Forma-Pipe to design and place original static props and set pieces in DreamHorse Camera Studio.
+    zh-CN:
+      name: Forma 建模
+      description: 使用 Forma-Pipe 在梦马 3D 摄影棚中制作和摆放原创静态道具与布景构件。
 ---
 
 # Forma 静态建模
